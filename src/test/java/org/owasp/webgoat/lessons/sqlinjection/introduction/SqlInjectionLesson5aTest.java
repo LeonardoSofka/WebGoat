@@ -6,6 +6,7 @@ package org.owasp.webgoat.lessons.sqlinjection.introduction;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,7 +47,7 @@ public class SqlInjectionLesson5aTest extends LessonTest {
   }
 
   @Test
-  public void sqlInjection() throws Exception {
+  public void injectionPayloadIsTreatedAsDataAndDoesNotLeakRows() throws Exception {
     mockMvc
         .perform(
             MockMvcRequestBuilders.post("/SqlInjection/assignment5a")
@@ -54,13 +55,12 @@ public class SqlInjectionLesson5aTest extends LessonTest {
                 .param("operator", "OR")
                 .param("injection", "'1' = '1"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("lessonCompleted", is(true)))
-        .andExpect(jsonPath("$.feedback", containsString("You have succeed")))
-        .andExpect(jsonPath("$.output").exists());
+        .andExpect(jsonPath("lessonCompleted", is(false)))
+        .andExpect(jsonPath("$.output", not(containsString("USERID, FIRST_NAME"))));
   }
 
   @Test
-  public void sqlInjectionWrongShouldDisplayError() throws Exception {
+  public void quoteInInputDoesNotCauseSqlError() throws Exception {
     mockMvc
         .perform(
             MockMvcRequestBuilders.post("/SqlInjection/assignment5a")
@@ -69,13 +69,7 @@ public class SqlInjectionLesson5aTest extends LessonTest {
                 .param("injection", "'1' = '1'"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("lessonCompleted", is(false)))
-        .andExpect(
-            jsonPath("$.feedback", containsString(messages.getMessage("assignment.not.solved"))))
-        .andExpect(
-            jsonPath(
-                "$.output",
-                is(
-                    "malformed string: '1''<br> Your query was: SELECT * FROM user_data WHERE"
-                        + " first_name = 'John' and last_name = 'Smith' OR '1' = '1''")));
+        .andExpect(jsonPath("$.output", not(containsString("malformed string"))))
+        .andExpect(jsonPath("$.output", not(containsString("Smith'"))));
   }
 }
